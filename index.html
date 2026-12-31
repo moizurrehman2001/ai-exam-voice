@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Exam Voice Interface</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f5f9;
+  padding: 25px;
+}
+.container {
+  max-width: 750px;
+  margin: 30px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 14px;
+}
+textarea {
+  width: 100%;
+  height: 180px;
+  padding: 12px;
+  box-sizing: border-box;
+  font-size: 16px;
+  margin-top: 10px;
+}
+button {
+  padding: 13px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: white;
+  font-size: 15px;
+  margin: 12px 5px 0 0;
+}
+#start { background: #16834a; }
+#stop { background: #c0392b; }
+#status { margin-top: 20px; color: #555; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>AI Examination</h1>
+
+<h3>Sample Question</h3>
+<p>Explain what Python is and describe its uses.</p>
+
+<label><b>Your Answer:</b></label>
+
+<textarea id="answer"
+placeholder="Your spoken answer will appear here..."></textarea>
+
+<br>
+
+<button id="start">🎤 Start Speaking</button>
+<button id="stop">⏹ Stop</button>
+
+<p id="status">Microphone is not active.</p>
+
+</div>
+
+<script>
+const answer = document.getElementById("answer");
+const status = document.getElementById("status");
+const start = document.getElementById("start");
+const stop = document.getElementById("stop");
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition;
+let finalText = "";
+let listening = false;
+
+if (!SpeechRecognition) {
+  status.textContent =
+    "Speech recognition is not supported. Please use Google Chrome.";
+  start.disabled = true;
+} else {
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    listening = true;
+    status.textContent = "🎤 Listening... Speak in English.";
+  };
+
+  recognition.onresult = (event) => {
+    let interim = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+
+      if (event.results[i].isFinal) {
+        finalText += transcript + " ";
+      } else {
+        interim += transcript;
+      }
+    }
+
+    answer.value = finalText + interim;
+  };
+
+  recognition.onerror = (event) => {
+    listening = false;
+    status.textContent = "Error: " + event.error;
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    if (!status.textContent.startsWith("Error:")) {
+      status.textContent = "Recording stopped.";
+    }
+  };
+
+  start.addEventListener("click", () => {
+    if (listening) return;
+
+    finalText = answer.value.trim();
+    if (finalText) finalText += " ";
+
+    try {
+      recognition.start();
+    } catch (error) {
+      status.textContent = "Error: " + error.message;
+    }
+  });
+
+  stop.addEventListener("click", () => {
+    if (listening) recognition.stop();
+  });
+}
+</script>
+
+</body>
+</html>
